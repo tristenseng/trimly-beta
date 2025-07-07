@@ -116,7 +116,7 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     })
   }
   
-  const { days, rowsNeeded } = getDaysInMonth(currentDate)
+  const { days } = getDaysInMonth(currentDate)
   const currentMonth = currentDate.getMonth()
   const currentYear = currentDate.getFullYear()
   
