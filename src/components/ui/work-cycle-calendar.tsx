@@ -194,16 +194,16 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
               className={`
                 aspect-square flex items-center justify-center text-sm font-medium rounded-lg transition-colors cursor-pointer relative
                 ${getWorkTypeStyle(workType, dayObj.isCurrentMonth)}
-                ${isPaydayDate ? (dayObj.isCurrentMonth ? 'ring-2 ring-green-700' : 'ring-2 ring-green-700/60') : ''}
+                ${isPaydayDate ? 'border-2 border-green-700' : ''}
               `}
             >
               {dayObj.day}
               {isPaydayDate && (
                 <div className={`
                   absolute top-1 right-1 w-3 h-3 flex items-center justify-center
-                  ${dayObj.isCurrentMonth ? 'text-black' : 'text-black/60'}
+                  ${dayObj.isCurrentMonth ? 'text-black' : 'text-green-500/60'}
                 `}>
-                  <DollarSign className="w-3 h-3" />
+                  <DollarSign className=" w-3 h-3" />
                 </div>
               )}
             </div>

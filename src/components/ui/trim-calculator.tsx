@@ -36,10 +36,10 @@ export function TrimCalculator({ className }: CalculatorProps) {
     if (grams === "" || grams === 0) {
       setResult({
         type: 'minimum',
-        title: 'Minimum Pace Required',
-        primaryMetric: `${personalMAP.toFixed(1)} g/hr`,
+        title: 'Daily Target',
+        primaryMetric: `${(personalMAP * hours).toFixed(0)} g`,
         secondaryMetrics: [
-          { label: 'Daily Target', value: `${(personalMAP * hours).toFixed(0)} g` },
+          { label: 'Minimum Pace', value: `${personalMAP.toFixed(1)} g/hr` },
           { label: 'Shift Duration', value: `${hours} hours` }
         ]
       })
@@ -60,12 +60,12 @@ export function TrimCalculator({ className }: CalculatorProps) {
       
       setResult({
         type: 'below_pace',
-        title: 'Below Minimum Pace',
-        primaryMetric: `${ghr.toFixed(1)} g/hr`,
+        title: 'Grams Short',
+        primaryMetric: `${shortage.toFixed(0)} g`,
         secondaryMetrics: [
           { label: 'Target Pace', value: `${personalMAP.toFixed(1)} g/hr` },
           { label: 'Need to Improve', value: `${multiplier.toFixed(1)}x` },
-          { label: 'Grams Short', value: `${shortage.toFixed(0)} g` }
+          { label: 'Below Minimum Pace', value: `${ghr.toFixed(1)} g/hr` }
         ],
         warning: hourlyRate >= 20 ? `Pay deficit: $${(dailyPay - approximatedHourlyPay * hours).toFixed(2)}` : undefined
       })
@@ -193,7 +193,7 @@ export function TrimCalculator({ className }: CalculatorProps) {
               {result.type === 'good_pace' && <TrendingUp className="w-5 h-5 text-primary" />}
               {result.type === 'below_pace' && <AlertTriangle className="w-5 h-5 text-destructive" />}
               {result.type === 'commission' && <DollarSign className="w-5 h-5 text-foreground" />}
-              {result.type === 'minimum' && <Calculator className="w-5 h-5 text-muted-foreground" />}
+              {result.type === 'minimum'}
               
               <h3 className="text-lg font-semibold text-foreground">{result.title}</h3>
             </div>
