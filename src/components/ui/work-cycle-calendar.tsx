@@ -41,6 +41,13 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
     return diffDays % paydayIntervalDays === 0
   }
+
+  const isToday = (date: Date) => {
+    const today = new Date()
+    return date.getFullYear() === today.getFullYear() &&
+           date.getMonth() === today.getMonth() &&
+           date.getDate() === today.getDate()
+  }
   
   const getWorkType = (date: Date) => {
     const diffTime = date.getTime() - cycleStartDate.getTime()
@@ -174,6 +181,7 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
         {days.map((dayObj, index) => {
           const workType = getWorkType(dayObj.date)
           const isPaydayDate = isPayday(dayObj.date)
+          const isTodayDate = isToday(dayObj.date)
           
           const getWorkTypeStyle = (type: string, isCurrentMonth: boolean) => {
             const opacity = isCurrentMonth ? '' : 'opacity-40'
@@ -197,6 +205,7 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
                 aspect-square flex items-center justify-center text-sm font-medium rounded-lg transition-colors cursor-pointer relative
                 ${getWorkTypeStyle(workType, dayObj.isCurrentMonth)}
                 ${isPaydayDate ? 'border-2 border-green-700' : ''}
+                ${isTodayDate ? 'ring-2 ring-blue-500 ring-offset-1' : ''}
               `}
             >
               {dayObj.day}
