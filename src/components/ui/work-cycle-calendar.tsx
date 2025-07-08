@@ -79,16 +79,18 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     const days = []
     
     // Add days from previous month
-    const prevMonth = new Date(year, month - 1, 0)
-    const prevMonthDays = prevMonth.getDate()
-    for (let i = startingDayOfWeek - 1; i >= 0; i--) {
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      const prevMonthDate = new Date(year, month, 0 - i) // This goes backwards from the last day of prev month
       days.push({
-        day: prevMonthDays - i,
+        day: prevMonthDate.getDate(),
         isCurrentMonth: false,
         isPrevMonth: true,
-        date: new Date(year, month - 1, prevMonthDays - i)
+        date: prevMonthDate
       })
     }
+    // Reverse the previous month days to show them in correct order
+    const prevMonthDays = days.splice(0, startingDayOfWeek)
+    days.unshift(...prevMonthDays.reverse())
     
     // Add days of the current month
     for (let day = 1; day <= daysInMonth; day++) {

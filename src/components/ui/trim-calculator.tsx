@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { DollarSign, Clock, Weight, Calculator, TrendingUp, AlertTriangle } from "lucide-react"
+import { DollarSign, Clock, Weight, TrendingUp, AlertTriangle } from "lucide-react"
 
 interface CalculatorProps {
   className?: string
