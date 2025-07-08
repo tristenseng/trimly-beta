@@ -214,7 +214,6 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
                   absolute top-1 right-1 w-3 h-3 flex items-center justify-center
                   ${dayObj.isCurrentMonth ? 'text-black' : 'text-green-500/60'}
                 `}>
-                  <DollarSign className=" w-3 h-3" />
                 </div>
               )}
             </div>
