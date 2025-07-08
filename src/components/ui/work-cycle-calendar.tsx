@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, DollarSign } from "lucide-react"
 
 interface CalendarProps {
   className?: string
@@ -31,6 +31,16 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     { type: 'off', days: 1 }
   ]
   const totalCycleDays = cyclePattern.reduce((sum, phase) => sum + phase.days, 0) // 20 days total
+  
+  // Payday calculation: Every other Friday starting July 11th, 2025
+  const paydayStartDate = new Date(2025, 6, 11) // July 11th, 2025 (Friday)
+  const paydayIntervalDays = 14 // Every 2 weeks
+  
+  const isPayday = (date: Date) => {
+    const diffTime = date.getTime() - paydayStartDate.getTime()
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
+    return diffDays % paydayIntervalDays === 0
+  }
   
   const getWorkType = (date: Date) => {
     const diffTime = date.getTime() - cycleStartDate.getTime()
@@ -161,6 +171,7 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
       >
         {days.map((dayObj, index) => {
           const workType = getWorkType(dayObj.date)
+          const isPaydayDate = isPayday(dayObj.date)
           
           const getWorkTypeStyle = (type: string, isCurrentMonth: boolean) => {
             const opacity = isCurrentMonth ? '' : 'opacity-40'
@@ -181,11 +192,20 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
             <div
               key={index}
               className={`
-                aspect-square flex items-center justify-center text-sm font-medium rounded-lg transition-colors cursor-pointer
+                aspect-square flex items-center justify-center text-sm font-medium rounded-lg transition-colors cursor-pointer relative
                 ${getWorkTypeStyle(workType, dayObj.isCurrentMonth)}
+                ${isPaydayDate ? (dayObj.isCurrentMonth ? 'ring-2 ring-green-700' : 'ring-2 ring-green-700/60') : ''}
               `}
             >
               {dayObj.day}
+              {isPaydayDate && (
+                <div className={`
+                  absolute top-1 right-1 w-3 h-3 flex items-center justify-center
+                  ${dayObj.isCurrentMonth ? 'text-black' : 'text-black/60'}
+                `}>
+                  <DollarSign className="w-3 h-3" />
+                </div>
+              )}
             </div>
           )
         })}
