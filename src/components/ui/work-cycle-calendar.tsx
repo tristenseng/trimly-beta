@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronLeft, ChevronRight, DollarSign } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 interface CalendarProps {
   className?: string
