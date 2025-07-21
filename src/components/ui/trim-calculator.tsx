@@ -16,10 +16,10 @@ interface CalculationResult {
 }
 
 export function TrimCalculator({ className }: CalculatorProps) {
-  const [priceLB, setPriceLB] = useState(175)
-  const [hours, setHours] = useState(8)
+  const [priceLB, setPriceLB] = useState<number | "">(175)
+  const [hours, setHours] = useState<number | "">(8)
   const [grams, setGrams] = useState<number | "">("")
-  const [hourlyRate, setHourlyRate] = useState(20)
+  const [hourlyRate, setHourlyRate] = useState<number | "">(20)
   const [isCommissionOnly, setIsCommissionOnly] = useState(false)
   const [result, setResult] = useState<CalculationResult | null>(null)
 
@@ -27,20 +27,25 @@ export function TrimCalculator({ className }: CalculatorProps) {
     const goldenRatio = 2.59
     const lb = 454
 
-    const ghr = grams ? Number(grams) / hours : 0
-    const dailyPay = hourlyRate * hours
-    const totalPay = grams ? (Number(grams) / lb * priceLB) : 0
-    const personalMAP = hourlyRate <= 20 ? 52 : hourlyRate * goldenRatio
-    const approximatedHourlyPay = grams ? totalPay / hours : 0
+    const gramsNum = grams === "" ? 0 : Number(grams)
+    const hoursNum = hours === "" ? 0 : Number(hours)
+    const hourlyRateNum = hourlyRate === "" ? 0 : Number(hourlyRate)
+    const priceLBNum = priceLB === "" ? 0 : Number(priceLB)
+    
+    const ghr = gramsNum && hoursNum ? gramsNum / hoursNum : 0
+    const dailyPay = hourlyRateNum * hoursNum
+    const totalPay = gramsNum ? (gramsNum / lb * priceLBNum) : 0
+    const personalMAP = hourlyRateNum <= 20 ? 52 : hourlyRateNum * goldenRatio
+    const approximatedHourlyPay = gramsNum && hoursNum ? totalPay / hoursNum : 0
 
-    if (grams === "" || grams === 0) {
+    if (grams === "" || grams === 0 || hours === "" || hours === 0) {
       setResult({
         type: 'minimum',
         title: 'Daily Target',
-        primaryMetric: `${(personalMAP * hours).toFixed(0)} g`,
+        primaryMetric: hoursNum > 0 ? `${(personalMAP * hoursNum).toFixed(0)} g` : '-- g',
         secondaryMetrics: [
           { label: 'Minimum Pace', value: `${personalMAP.toFixed(1)} g/hr` },
-          { label: 'Shift Duration', value: `${hours} hours` }
+          { label: 'Shift Duration', value: hoursNum > 0 ? `${hoursNum} hours` : '-- hours' }
         ]
       })
     } else if (isCommissionOnly) {
@@ -56,7 +61,7 @@ export function TrimCalculator({ className }: CalculatorProps) {
       })
     } else if (ghr < personalMAP) {
       const multiplier = personalMAP / ghr
-      const shortage = personalMAP * hours - Number(grams)
+      const shortage = personalMAP * hoursNum - gramsNum
       
       setResult({
         type: 'below_pace',
@@ -67,10 +72,10 @@ export function TrimCalculator({ className }: CalculatorProps) {
           { label: 'Need to Improve', value: `${multiplier.toFixed(1)}x` },
           { label: 'Below Minimum Pace', value: `${ghr.toFixed(1)} g/hr` }
         ],
-        warning: hourlyRate >= 20 ? `Pay deficit: $${(dailyPay - approximatedHourlyPay * hours).toFixed(2)}` : undefined
+        warning: hourlyRateNum >= 20 ? `Pay deficit: $${(dailyPay - approximatedHourlyPay * hoursNum).toFixed(2)}` : undefined
       })
     } else {
-      const excess = Number(grams) - personalMAP * hours
+      const excess = gramsNum - personalMAP * hoursNum
       const commission = totalPay - dailyPay
       
       setResult({
@@ -93,13 +98,13 @@ export function TrimCalculator({ className }: CalculatorProps) {
   }, [priceLB, hours, grams, hourlyRate, isCommissionOnly])
 
   return (
-    <div className={`bg-card text-card-foreground p-6 rounded-xl border border-border shadow-lg ${className}`}>
-      <div className="space-y-6">
+    <div className={`bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-lg ${className}`}>
+      <div className="space-y-4 sm:space-y-6">
         <div className="text-center">
-          <h1 className="text-2xl font-semibold text-foreground mb-2">Trim Calculator</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold text-foreground mb-2">Trim Calculator</h1>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div className="space-y-2">
             <label htmlFor="price-lb" className="text-sm font-medium text-foreground">
               Price Per Pound
@@ -110,9 +115,9 @@ export function TrimCalculator({ className }: CalculatorProps) {
                 id="price-lb"
                 type="number"
                 value={priceLB}
-                onChange={(e) => setPriceLB(Number(e.target.value))}
+                onChange={(e) => setPriceLB(e.target.value === "" ? "" : Number(e.target.value))}
                 placeholder="175"
-                className="w-full pl-10 pr-3 py-3 bg-input border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+                className="w-full pl-10 pr-3 py-3 sm:py-3 h-12 sm:h-auto bg-input border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all text-base"
               />
             </div>
           </div>
@@ -127,9 +132,9 @@ export function TrimCalculator({ className }: CalculatorProps) {
                 id="hours"
                 type="number"
                 value={hours}
-                onChange={(e) => setHours(Number(e.target.value))}
+                onChange={(e) => setHours(e.target.value === "" ? "" : Number(e.target.value))}
                 placeholder="8"
-                className="w-full pl-10 pr-3 py-3 bg-input border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+                className="w-full pl-10 pr-3 py-3 sm:py-3 h-12 sm:h-auto bg-input border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all text-base"
               />
             </div>
           </div>
@@ -146,7 +151,7 @@ export function TrimCalculator({ className }: CalculatorProps) {
                 value={grams}
                 onChange={(e) => setGrams(e.target.value === "" ? "" : Number(e.target.value))}
                 placeholder="Enter grams"
-                className="w-full pl-10 pr-3 py-3 bg-input border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+                className="w-full pl-10 pr-3 py-3 sm:py-3 h-12 sm:h-auto bg-input border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all text-base"
               />
             </div>
           </div>
@@ -161,59 +166,59 @@ export function TrimCalculator({ className }: CalculatorProps) {
                 id="hourly"
                 type="number"
                 value={hourlyRate}
-                onChange={(e) => setHourlyRate(Number(e.target.value))}
+                onChange={(e) => setHourlyRate(e.target.value === "" ? "" : Number(e.target.value))}
                 placeholder="20"
-                className="w-full pl-10 pr-3 py-3 bg-input border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+                className="w-full pl-10 pr-3 py-3 sm:py-3 h-12 sm:h-auto bg-input border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all text-base"
               />
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-center">
-          <label htmlFor="commission" className="flex items-center space-x-3 cursor-pointer p-3 rounded-lg hover:bg-accent transition-colors">
+          <label htmlFor="commission" className="flex items-center space-x-3 cursor-pointer p-3 sm:p-3 rounded-lg hover:bg-accent transition-colors min-h-[48px]">
             <input
               id="commission"
               type="checkbox"
               checked={isCommissionOnly}
               onChange={(e) => setIsCommissionOnly(e.target.checked)}
-              className="w-5 h-5 text-primary bg-input border-border rounded focus:ring-ring focus:ring-2"
+              className="w-6 h-6 sm:w-5 sm:h-5 text-primary bg-input border-border rounded focus:ring-ring focus:ring-2"
             />
-            <span className="text-sm font-medium text-foreground">Commission Only</span>
+            <span className="text-base sm:text-sm font-medium text-foreground">Commission Only</span>
           </label>
         </div>
 
         {result && (
-          <div className={`p-6 rounded-lg border-2 transition-all ${
+          <div className={`p-4 sm:p-6 rounded-lg border-2 transition-all ${
             result.type === 'good_pace' ? 'bg-primary/10 border-primary/20' :
             result.type === 'below_pace' ? 'bg-destructive/10 border-destructive/20' :
             result.type === 'commission' ? 'bg-secondary border-border' :
             'bg-muted border-border'
           }`}>
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
               {result.type === 'good_pace' && <TrendingUp className="w-5 h-5 text-primary" />}
               {result.type === 'below_pace' && <AlertTriangle className="w-5 h-5 text-destructive" />}
               {result.type === 'commission' && <DollarSign className="w-5 h-5 text-foreground" />}
               {result.type === 'minimum'}
               
-              <h3 className="text-lg font-semibold text-foreground">{result.title}</h3>
+              <h3 className="text-base sm:text-lg font-semibold text-foreground">{result.title}</h3>
             </div>
             
-            <div className="text-center mb-4">
-              <div className="text-3xl font-bold text-foreground">{result.primaryMetric}</div>
+            <div className="text-center mb-3 sm:mb-4">
+              <div className="text-2xl sm:text-3xl font-bold text-foreground">{result.primaryMetric}</div>
             </div>
             
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
               {result.secondaryMetrics.map((metric, index) => (
-                <div key={index} className="text-center">
-                  <div className="text-sm text-muted-foreground">{metric.label}</div>
-                  <div className="font-semibold text-foreground">{metric.value}</div>
+                <div key={index} className="text-center p-2 sm:p-0">
+                  <div className="text-xs sm:text-sm text-muted-foreground">{metric.label}</div>
+                  <div className="text-sm sm:text-base font-semibold text-foreground">{metric.value}</div>
                 </div>
               ))}
             </div>
             
             {result.warning && (
-              <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
-                <div className="flex items-center gap-2 text-destructive text-sm">
+              <div className="mt-3 sm:mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center gap-2 text-destructive text-xs sm:text-sm">
                   <AlertTriangle className="w-4 h-4" />
                   {result.warning}
                 </div>

@@ -8,7 +8,13 @@ interface CalendarProps {
 }
 
 export function WorkCycleCalendar({ className }: CalendarProps) {
-  const [currentDate, setCurrentDate] = useState(new Date(2025, 6)) // July 2025
+  const [currentDate, setCurrentDate] = useState(new Date())
+  const [activeCycle, setActiveCycle] = useState<'cycle1' | 'cycle2'>('cycle1')
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null)
+  const [showPopup, setShowPopup] = useState(false)
+  const [popupPosition, setPopupPosition] = useState({ x: 0, y: 0 })
+  const [hoverTimeout, setHoverTimeout] = useState<NodeJS.Timeout | null>(null)
+  const [isTransitioning, setIsTransitioning] = useState(false)
   
   const monthNames = [
     "January", "February", "March", "April", "May", "June",
@@ -17,10 +23,10 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
   
   const dayNames = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
   
-  // Work cycle: 2 days takedown -> 2 days off -> 5 days trim -> 1 day off -> 2 days takedown -> repeat
+  // Cycle 1: 2 days takedown -> 2 days off -> 5 days trim -> 1 day off -> 2 days takedown -> repeat
   // Cycle starts July 5th 2025 (Saturday) with takedown
-  const cycleStartDate = new Date(2025, 6, 5) // July 5th 2025
-  const cyclePattern = [
+  const cycle1StartDate = new Date(2025, 6, 5) // July 5th 2025
+  const cycle1Pattern = [
     { type: 'takedown', days: 2 },
     { type: 'off', days: 2 },
     { type: 'trim', days: 5 },
@@ -30,7 +36,23 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     { type: 'trim', days: 5 },
     { type: 'off', days: 1 }
   ]
-  const totalCycleDays = cyclePattern.reduce((sum, phase) => sum + phase.days, 0) // 20 days total
+  const cycle1TotalDays = cycle1Pattern.reduce((sum, phase) => sum + phase.days, 0) // 20 days total
+
+  // Cycle 2: takedown July 18th (2 days) -> trim Aug 1st (7 days) -> takedown Aug 22nd -> repeat
+  // Pattern: 2 days takedown -> 14 days off -> 7 days trim -> 15 days off -> repeat
+  const cycle2StartDate = new Date(2025, 6, 18) // July 18th 2025
+  const cycle2Pattern = [
+    { type: 'takedown', days: 2 },
+    { type: 'off', days: 12 },
+    { type: 'trim', days: 7 },
+    { type: 'off', days: 14 }
+  ]
+  const cycle2TotalDays = cycle2Pattern.reduce((sum, phase) => sum + phase.days, 0) // 38 days total
+
+  // Get active cycle data
+  const cycleStartDate = activeCycle === 'cycle1' ? cycle1StartDate : cycle2StartDate
+  const cyclePattern = activeCycle === 'cycle1' ? cycle1Pattern : cycle2Pattern
+  const totalCycleDays = activeCycle === 'cycle1' ? cycle1TotalDays : cycle2TotalDays
   
   // Payday calculation: Every other Friday starting July 11th, 2025
   const paydayStartDate = new Date(2025, 6, 11) // July 11th, 2025 (Friday)
@@ -134,6 +156,61 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
       return newDate
     })
   }
+
+  const handleDateHover = (date: Date, workType: string, event: React.MouseEvent) => {
+    const isPaydayDate = isPayday(date)
+    if (workType === 'off' && !isPaydayDate) return // Don't show tooltip for off days unless it's payday
+    
+    // Clear any existing timeout
+    if (hoverTimeout) {
+      clearTimeout(hoverTimeout)
+    }
+    
+    const rect = (event.target as HTMLElement).getBoundingClientRect()
+    setPopupPosition({
+      x: rect.left + rect.width / 2,
+      y: rect.top - 10
+    })
+    
+    // Add delay before showing tooltip
+    const timeout = setTimeout(() => {
+      setSelectedDate(date)
+      setShowPopup(true)
+    }, 300) // 300ms delay
+    
+    setHoverTimeout(timeout)
+  }
+
+  const handleDateLeave = () => {
+    // Clear timeout if leaving before tooltip shows
+    if (hoverTimeout) {
+      clearTimeout(hoverTimeout)
+      setHoverTimeout(null)
+    }
+    
+    setShowPopup(false)
+    setSelectedDate(null)
+  }
+
+  const getPopupContent = () => {
+    if (!selectedDate) return null
+    
+    const workType = getWorkType(selectedDate)
+    const isPaydayDate = isPayday(selectedDate)
+    
+    let content = ''
+    if (workType === 'takedown') {
+      content = 'Takedown'
+    } else if (workType === 'trim') {
+      content = 'Trim'
+    }
+    
+    if (isPaydayDate) {
+      content += content ? ' and Payday' : 'Payday'
+    }
+    
+    return content
+  }
   
   const { days } = getDaysInMonth(currentDate)
   const currentMonth = currentDate.getMonth()
@@ -141,6 +218,24 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
   
   return (
     <div className={`bg-card text-card-foreground p-6 rounded-xl border border-border shadow-lg ${className}`}>
+      {/* Cycle Name Header */}
+      <div className="text-center mb-4">
+        <h1 
+          className={`text-2xl font-bold text-foreground cursor-pointer hover:text-primary transition-all duration-300 hover:scale-105 active:scale-95 ${
+            isTransitioning ? 'animate-pulse' : ''
+          }`}
+          onClick={() => {
+            setIsTransitioning(true)
+            setTimeout(() => {
+              setActiveCycle(prev => prev === 'cycle1' ? 'cycle2' : 'cycle1')
+              setIsTransitioning(false)
+            }, 150)
+          }}
+        >
+          {activeCycle === 'cycle1' ? 'Susan' : 'Hunter'}
+        </h1>
+      </div>
+      
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <button
@@ -173,7 +268,9 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
       
       {/* Calendar grid */}
       <div 
-        className="grid grid-cols-7 gap-1 min-h-[18rem]"
+        className={`grid grid-cols-7 gap-1 min-h-[18rem] transition-all duration-300 ${
+          isTransitioning ? 'opacity-50 scale-95' : 'opacity-100 scale-100'
+        }`}
         style={{ 
           gridTemplateRows: `repeat(6, minmax(0, 1fr))` // Always 6 rows for consistent height
         }}
@@ -202,11 +299,14 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
             <div
               key={index}
               className={`
-                aspect-square flex items-center justify-center text-sm font-medium rounded-lg transition-colors cursor-pointer relative
+                aspect-square flex items-center justify-center text-sm font-medium rounded-lg transition-colors relative
                 ${getWorkTypeStyle(workType, dayObj.isCurrentMonth)}
                 ${isPaydayDate ? 'border-2 border-green-700' : ''}
                 ${isTodayDate ? 'ring-2 ring-blue-500 ring-offset-1' : ''}
+                ${(workType !== 'off' || isPaydayDate) ? 'cursor-pointer hover:scale-105' : 'cursor-default'}
               `}
+              onMouseEnter={(e) => handleDateHover(dayObj.date, workType, e)}
+              onMouseLeave={handleDateLeave}
             >
               {dayObj.day}
               {isPaydayDate && (
@@ -220,6 +320,30 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
           )
         })}
       </div>
+
+      {/* Tooltip Bubble */}
+      {showPopup && selectedDate && (
+        <>
+          {/* Tooltip bubble */}
+          <div 
+            className="fixed z-50 bg-card text-card-foreground px-3 py-2 rounded-lg border border-border shadow-lg transform -translate-x-1/2 -translate-y-full"
+            style={{
+              left: `${popupPosition.x}px`,
+              top: `${popupPosition.y}px`,
+            }}
+          >
+            {/* Arrow pointing down */}
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-border"></div>
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-px w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-card"></div>
+            
+            <div className="text-center whitespace-nowrap">
+              <p className="text-sm font-medium">
+                {getPopupContent()}
+              </p>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }
