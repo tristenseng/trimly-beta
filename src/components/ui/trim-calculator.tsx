@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { DollarSign, Clock, Weight, TrendingUp, AlertTriangle } from "lucide-react"
 
 interface CalculatorProps {
@@ -23,7 +23,7 @@ export function TrimCalculator({ className }: CalculatorProps) {
   const [isCommissionOnly, setIsCommissionOnly] = useState(false)
   const [result, setResult] = useState<CalculationResult | null>(null)
 
-  const calculatePay = () => {
+  const calculatePay = useCallback(() => {
     const goldenRatio = 2.59
     const lb = 454
 
@@ -90,12 +90,12 @@ export function TrimCalculator({ className }: CalculatorProps) {
         ]
       })
     }
-  }
+  }, [priceLB, hours, grams, hourlyRate, isCommissionOnly])
 
   // Auto-calculate when inputs change
   useEffect(() => {
     calculatePay()
-  }, [priceLB, hours, grams, hourlyRate, isCommissionOnly])
+  }, [calculatePay])
 
   return (
     <div className={`bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-lg ${className}`}>
