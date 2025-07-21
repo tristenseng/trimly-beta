@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 interface CalendarProps {
@@ -15,6 +15,8 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
   const [popupPosition, setPopupPosition] = useState({ x: 0, y: 0 })
   const [hoverTimeout, setHoverTimeout] = useState<NodeJS.Timeout | null>(null)
   const [isTransitioning, setIsTransitioning] = useState(false)
+  const [autoDismissTimeout, setAutoDismissTimeout] = useState<NodeJS.Timeout | null>(null)
+  const [isMobilePersistent, setIsMobilePersistent] = useState(false)
   
   const monthNames = [
     "January", "February", "March", "April", "May", "June",
@@ -159,7 +161,11 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
 
   const handleDateHover = (date: Date, workType: string, event: React.MouseEvent) => {
     const isPaydayDate = isPayday(date)
-    if (workType === 'off' && !isPaydayDate) return // Don't show tooltip for off days unless it's payday
+    const isTodayDate = isToday(date)
+    if (workType === 'off' && !isPaydayDate && !isTodayDate) return // Don't show tooltip for off days unless it's payday or today
+    
+    // Don't show hover tooltips on mobile when persistent mode is active
+    if (isMobilePersistent && window.innerWidth < 640) return
     
     // Clear any existing timeout
     if (hoverTimeout) {
@@ -167,21 +173,68 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     }
     
     const rect = (event.target as HTMLElement).getBoundingClientRect()
+    const isMobile = window.innerWidth < 640
+    
     setPopupPosition({
       x: rect.left + rect.width / 2,
-      y: rect.top - 10
+      y: rect.top - 10 // Always position above for consistency
     })
     
-    // Add delay before showing tooltip
+    // Add delay before showing tooltip (shorter on mobile)
+    const delay = isMobile ? 100 : 300
     const timeout = setTimeout(() => {
       setSelectedDate(date)
       setShowPopup(true)
-    }, 300) // 300ms delay
+    }, delay)
     
     setHoverTimeout(timeout)
   }
 
+  const handleDateClick = (date: Date, workType: string, event: React.MouseEvent) => {
+    const isPaydayDate = isPayday(date)
+    const isTodayDate = isToday(date)
+    if (workType === 'off' && !isPaydayDate && !isTodayDate) return // Don't show tooltip for off days unless it's payday or today
+    
+    const isMobile = window.innerWidth < 640
+    if (!isMobile) return // Only handle clicks on mobile
+    
+    event.preventDefault()
+    event.stopPropagation()
+    
+    // Clear any existing timeouts
+    if (hoverTimeout) {
+      clearTimeout(hoverTimeout)
+      setHoverTimeout(null)
+    }
+    if (autoDismissTimeout) {
+      clearTimeout(autoDismissTimeout)
+      setAutoDismissTimeout(null)
+    }
+    
+    const rect = (event.target as HTMLElement).getBoundingClientRect()
+    setPopupPosition({
+      x: rect.left + rect.width / 2,
+      y: rect.top - 15 // Position above the date for better visibility
+    })
+    
+    setSelectedDate(date)
+    setShowPopup(true)
+    setIsMobilePersistent(true)
+    
+    // Auto-dismiss after 3 seconds
+    const dismissTimeout = setTimeout(() => {
+      setShowPopup(false)
+      setSelectedDate(null)
+      setIsMobilePersistent(false)
+    }, 1500)
+    
+    setAutoDismissTimeout(dismissTimeout)
+  }
+
   const handleDateLeave = () => {
+    // Don't hide on mobile when in persistent mode
+    if (isMobilePersistent && window.innerWidth < 640) return
+    
     // Clear timeout if leaving before tooltip shows
     if (hoverTimeout) {
       clearTimeout(hoverTimeout)
@@ -192,11 +245,44 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     setSelectedDate(null)
   }
 
+  // Hide tooltip on scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      if (showPopup) {
+        // Clear all timeouts
+        if (hoverTimeout) {
+          clearTimeout(hoverTimeout)
+          setHoverTimeout(null)
+        }
+        if (autoDismissTimeout) {
+          clearTimeout(autoDismissTimeout)
+          setAutoDismissTimeout(null)
+        }
+        
+        setShowPopup(false)
+        setSelectedDate(null)
+        setIsMobilePersistent(false)
+      }
+    }
+
+    // Add scroll listeners for window and any scrollable parents
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    document.addEventListener('scroll', handleScroll, { passive: true })
+    document.addEventListener('touchmove', handleScroll, { passive: true })
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      document.removeEventListener('scroll', handleScroll)
+      document.removeEventListener('touchmove', handleScroll)
+    }
+  }, [showPopup, hoverTimeout, autoDismissTimeout])
+
   const getPopupContent = () => {
     if (!selectedDate) return null
     
     const workType = getWorkType(selectedDate)
     const isPaydayDate = isPayday(selectedDate)
+    const isTodayDate = isToday(selectedDate)
     
     let content = ''
     if (workType === 'takedown') {
@@ -207,6 +293,10 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     
     if (isPaydayDate) {
       content += content ? ' and Payday' : 'Payday'
+    }
+    
+    if (isTodayDate) {
+      content += content ? ' (Today)' : 'Today'
     }
     
     return content
@@ -234,6 +324,7 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
         >
           {activeCycle === 'cycle1' ? 'Susan' : 'Hunter'}
         </h1>
+
       </div>
       
       {/* Header */}
@@ -303,10 +394,11 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
                 ${getWorkTypeStyle(workType, dayObj.isCurrentMonth)}
                 ${isPaydayDate ? 'border-2 border-green-700' : ''}
                 ${isTodayDate ? 'ring-2 ring-blue-500 ring-offset-1' : ''}
-                ${(workType !== 'off' || isPaydayDate) ? 'cursor-pointer hover:scale-105' : 'cursor-default'}
+                ${(workType !== 'off' || isPaydayDate || isTodayDate) ? 'cursor-pointer hover:scale-105' : 'cursor-default'}
               `}
               onMouseEnter={(e) => handleDateHover(dayObj.date, workType, e)}
               onMouseLeave={handleDateLeave}
+              onClick={(e) => handleDateClick(dayObj.date, workType, e)}
             >
               {dayObj.day}
               {isPaydayDate && (
