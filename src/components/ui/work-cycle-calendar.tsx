@@ -18,6 +18,10 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
   const [autoDismissTimeout, setAutoDismissTimeout] = useState<NodeJS.Timeout | null>(null)
   const [isMobilePersistent, setIsMobilePersistent] = useState(false)
   
+  // Create a stable "today" reference to avoid timezone issues
+  const todayReference = new Date()
+  const today = new Date(todayReference.getFullYear(), todayReference.getMonth(), todayReference.getDate())
+  
   const monthNames = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
@@ -67,10 +71,8 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
   }
 
   const isToday = (date: Date) => {
-    const today = new Date()
-    return date.getFullYear() === today.getFullYear() &&
-           date.getMonth() === today.getMonth() &&
-           date.getDate() === today.getDate()
+    const compareDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+    return compareDate.getTime() === today.getTime()
   }
   
   const getWorkType = (date: Date) => {
