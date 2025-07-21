@@ -46,12 +46,12 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
 
   // Cycle 2: takedown July 18th (2 days) -> trim Aug 1st (7 days) -> takedown Aug 22nd -> repeat
   // Pattern: 2 days takedown -> 14 days off -> 7 days trim -> 15 days off -> repeat
-  const cycle2StartDate = new Date(2025, 6, 18) // July 18th 2025
+  const cycle2StartDate = new Date(2025, 6, 19) // July 18th 2025
   const cycle2Pattern = [
     { type: 'takedown', days: 2 },
-    { type: 'off', days: 12 },
+    { type: 'off', days: 11 },
     { type: 'trim', days: 7 },
-    { type: 'off', days: 14 }
+    { type: 'off', days: 15 }
   ]
   const cycle2TotalDays = cycle2Pattern.reduce((sum, phase) => sum + phase.days, 0) // 38 days total
 
