@@ -324,7 +324,7 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
             }, 150)
           }}
         >
-          {activeCycle === 'cycle1' ? 'Susan' : 'Hunter'}
+          {activeCycle === 'cycle1' ? 'S' : 'H'}
         </h1>
 
       </div>
