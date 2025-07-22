@@ -77,7 +77,7 @@ export function TrimCalculator({ className }: CalculatorProps) {
     } else {
       const excess = gramsNum - personalMAP * hoursNum
       const commission = totalPay - dailyPay
-      
+      const hourlyRate = totalPay/hoursNum
       setResult({
         type: 'good_pace',
         title: 'Excellent Work!',
@@ -86,7 +86,8 @@ export function TrimCalculator({ className }: CalculatorProps) {
           { label: 'Base Pay', value: `$${dailyPay.toFixed(2)}` },
           { label: 'Commission', value: `$${commission.toFixed(2)}` },
           { label: 'Your Pace', value: `${ghr.toFixed(1)} g/hr` },
-          { label: 'Above Minimum', value: `${excess.toFixed(0)} g` }
+          { label: 'Above Minimum', value: `${excess.toFixed(0)} g` },
+          { label: 'Hourly Equivalent', value: `$${hourlyRate.toFixed(2)}/hr`},
         ]
       })
     }
