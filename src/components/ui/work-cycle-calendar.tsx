@@ -10,6 +10,11 @@ interface CalendarProps {
 export function WorkCycleCalendar({ className }: CalendarProps) {
   const [currentDate, setCurrentDate] = useState(new Date())
   const [activeCycle, setActiveCycle] = useState<'cycle1' | 'cycle2'>('cycle1')
+  
+  // Ensure calendar shows current month on load
+  useEffect(() => {
+    setCurrentDate(new Date())
+  }, [])
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [showPopup, setShowPopup] = useState(false)
   const [popupPosition, setPopupPosition] = useState({ x: 0, y: 0 })
