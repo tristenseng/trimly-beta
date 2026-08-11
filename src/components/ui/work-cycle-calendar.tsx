@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { getWorkType as getWorkTypeForCycle, isPayday as isPaydayDate, type CycleId } from "@/lib/work-cycle"
+import { PaycheckEstimatorModal } from "@/components/ui/paycheck-estimator-modal"
 
 interface CalendarProps {
   className?: string
@@ -9,7 +11,9 @@ interface CalendarProps {
 
 export function WorkCycleCalendar({ className }: CalendarProps) {
   const [currentDate, setCurrentDate] = useState(new Date())
-  const [activeCycle, setActiveCycle] = useState<'cycle1' | 'cycle2'>('cycle1')
+  const [activeCycle, setActiveCycle] = useState<CycleId>('cycle1')
+  const [estimatorOpen, setEstimatorOpen] = useState(false)
+  const [estimatorPayday, setEstimatorPayday] = useState<Date | null>(null)
   
   // Ensure calendar shows current month on load
   useEffect(() => {
@@ -34,78 +38,15 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
   
   const dayNames = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
   
-  // Cycle 1: 2 days takedown -> 2 days off -> 5 days trim -> 1 day off -> 2 days takedown -> repeat
-  // Cycle starts July 5th 2025 (Saturday) with takedown
-  const cycle1StartDate = new Date(2025, 6, 5) // July 5th 2025
-  const cycle1Pattern = [
-    { type: 'takedown', days: 2 },
-    { type: 'off', days: 2 },
-    { type: 'trim', days: 5 },
-    { type: 'off', days: 1 },
-    { type: 'takedown', days: 2 },
-    { type: 'off', days: 2 },
-    { type: 'trim', days: 5 },
-    { type: 'off', days: 1 }
-  ]
-  const cycle1TotalDays = cycle1Pattern.reduce((sum, phase) => sum + phase.days, 0) // 20 days total
-
-  // Cycle 2: takedown July 18th (2 days) -> trim Aug 1st (7 days) -> takedown Aug 22nd -> repeat
-  // Pattern: 2 days takedown -> 14 days off -> 7 days trim -> 15 days off -> repeat
-  const cycle2StartDate = new Date(2025, 6, 19) // July 18th 2025
-  const cycle2Pattern = [
-    { type: 'takedown', days: 2 },
-    { type: 'off', days: 11 },
-    { type: 'trim', days: 7 },
-    { type: 'off', days: 15 }
-  ]
-  const cycle2TotalDays = cycle2Pattern.reduce((sum, phase) => sum + phase.days, 0) // 38 days total
-
-  // Get active cycle data
-  const cycleStartDate = activeCycle === 'cycle1' ? cycle1StartDate : cycle2StartDate
-  const cyclePattern = activeCycle === 'cycle1' ? cycle1Pattern : cycle2Pattern
-  const totalCycleDays = activeCycle === 'cycle1' ? cycle1TotalDays : cycle2TotalDays
-  
-  // Payday calculation: Every other Friday starting July 11th, 2025
-  const paydayStartDate = new Date(2025, 6, 11) // July 11th, 2025 (Friday)
-  const paydayIntervalDays = 14 // Every 2 weeks
-  
-  const isPayday = (date: Date) => {
-    const diffTime = date.getTime() - paydayStartDate.getTime()
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
-    return diffDays % paydayIntervalDays === 0
-  }
-
   const isToday = (date: Date) => {
     const compareDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
     return compareDate.getTime() === today.getTime()
   }
-  
-  const getWorkType = (date: Date) => {
-    const diffTime = date.getTime() - cycleStartDate.getTime()
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
-    
-    if (diffDays < 0) {
-      // For dates before cycle start, calculate backwards
-      const daysSinceStart = Math.abs(diffDays)
-      const cyclePosition = totalCycleDays - (daysSinceStart % totalCycleDays)
-      return getCycleType(cyclePosition === totalCycleDays ? 0 : cyclePosition)
-    }
-    
-    const cyclePosition = diffDays % totalCycleDays
-    return getCycleType(cyclePosition)
-  }
-  
-  const getCycleType = (dayInCycle: number) => {
-    let currentDay = 0
-    for (const phase of cyclePattern) {
-      if (dayInCycle < currentDay + phase.days) {
-        return phase.type
-      }
-      currentDay += phase.days
-    }
-    return 'off'
-  }
-  
+
+  const getWorkType = (date: Date) => getWorkTypeForCycle(date, activeCycle)
+  const isPayday = (date: Date) => isPaydayDate(date)
+
+
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear()
     const month = date.getMonth()
@@ -201,10 +142,20 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
     const isPaydayDate = isPayday(date)
     const isTodayDate = isToday(date)
     if (workType === 'off' && !isPaydayDate && !isTodayDate) return // Don't show tooltip for off days unless it's payday or today
-    
+
+    if (isPaydayDate) {
+      event.preventDefault()
+      event.stopPropagation()
+      setShowPopup(false)
+      setSelectedDate(null)
+      setEstimatorPayday(date)
+      setEstimatorOpen(true)
+      return
+    }
+
     const isMobile = window.innerWidth < 640
     if (!isMobile) return // Only handle clicks on mobile
-    
+
     event.preventDefault()
     event.stopPropagation()
     
@@ -442,6 +393,16 @@ export function WorkCycleCalendar({ className }: CalendarProps) {
             </div>
           </div>
         </>
+      )}
+
+      {estimatorOpen && estimatorPayday && (
+        <PaycheckEstimatorModal
+          key={estimatorPayday.toDateString()}
+          open={estimatorOpen}
+          onOpenChange={setEstimatorOpen}
+          payday={estimatorPayday}
+          activeCycle={activeCycle}
+        />
       )}
     </div>
   )
